@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>모럴 딜레마 토론 보드 · 5~6학년 도덕</title>
+<meta name="description" content="상황 카드에 무기명 찬·반·중립 투표를 받아 실시간 막대로 보여주는 교실용 토론 보드. 학생 식별 정보를 저장하지 않음." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" />
+<style>
+  :root {
+    --canvas: #faf9f5;
+    --surface-soft: #f5f0e8;
+    --surface-card: #efe9de;
+    --surface-cream-strong: #e8e0d2;
+    --surface-dark: #181715;
+    --surface-dark-elevated: #252320;
+    --ink: #141413;
+    --body-strong: #252523;
+    --body: #3d3d3a;
+    --muted: #6c6a64;
+    --muted-soft: #8e8b82;
+    --hairline: #e6dfd8;
+    --hairline-soft: #ebe6df;
+    --primary: #cc785c;
+    --primary-active: #a9583e;
+    --on-primary: #ffffff;
+    --on-dark: #faf9f5;
+    --on-dark-soft: #a09d96;
+    --success: #5db872;
+    --success-bg: #e3f3e7;
+    --success-ink: #1c4a26;
+    --error: #c64545;
+    --error-bg: #f4dada;
+    --error-ink: #4f1414;
+    --neutral: #6c6a64;
+    --neutral-bg: #e8e6e0;
+    --neutral-ink: #2a2a26;
+    --warning: #d4a017;
+    --shadow-card: 0 1px 2px rgba(20,20,19,.04);
+    --shadow-elev: 0 4px 18px rgba(20,20,19,.08);
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-pill: 9999px;
+    --serif: 'Cormorant Garamond', 'Tiempos Headline', Garamond, 'Times New Roman', serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--canvas);
+    line-height: 1.55;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ---------- layout ---------- */
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    padding: 0 24px;
+    background: var(--canvas);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .brand svg { display: block; }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+  }
+
+  /* ---------- card hero ---------- */
+  .dilemma-card {
+    background: var(--surface-card);
+    border-radius: var(--radius-xl);
+    padding: 40px 48px;
+    margin-bottom: 32px;
+    box-shadow: var(--shadow-card);
+    position: relative;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+  }
+  .dilemma-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .dilemma-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .index-pill {
+    background: var(--canvas);
+    color: var(--muted);
+    border: 1px solid var(--hairline);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .category-pill {
+    background: var(--surface-cream-strong);
+    color: var(--ink);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .dilemma-body {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    margin: 12px 0 32px;
+    max-width: 820px;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .dilemma-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    padding: 10px 16px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    background: var(--canvas);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
+  }
+  .btn-secondary { background: var(--canvas); color: var(--ink); border-color: var(--hairline); }
+  .btn-secondary:hover { background: var(--surface-soft); }
+  .btn-ghost { background: transparent; color: var(--body); }
+  .btn-ghost:hover { background: var(--surface-soft); color: var(--ink); }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--primary-active); }
+  .btn-primary:disabled,
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    justify-content: center;
+    border-color: var(--hairline);
+  }
+  .icon { width: 16px; height: 16px; display: inline-block; }
+
+  /* ---------- vote board ---------- */
+  .vote-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .vote-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: var(--radius-lg);
+    padding: 28px 20px;
+    text-align: left;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--sans);
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    box-shadow: var(--shadow-card);
+  }
+  .vote-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-elev);
+  }
+  .vote-btn:active { transform: translateY(-1px); }
+  .vote-btn.is-pulse {
+    animation: votePulse 400ms ease-out;
+  }
+  @keyframes votePulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  .vote-btn[data-stance="for"]    { background: var(--success-bg); color: var(--success-ink); }
+  .vote-btn[data-stance="against"]{ background: var(--error-bg);   color: var(--error-ink); }
+  .vote-btn[data-stance="neutral"]{ background: var(--neutral-bg); color: var(--neutral-ink); }
+  .vote-btn[data-stance="for"]:focus-visible    { border-color: var(--success); }
+  .vote-btn[data-stance="against"]:focus-visible{ border-color: var(--error); }
+  .vote-btn[data-stance="neutral"]:focus-visible{ border-color: var(--neutral); }
+  .vote-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .vote-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.5);
+  }
+  .vote-label {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .vote-shortcut {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: rgba(255,255,255,0.6);
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+  }
+  .vote-count {
+    font-family: var(--serif);
+    font-size: clamp(40px, 5vw, 56px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+  .vote-percent {
+    font-size: 14px;
+    font-weight: 500;
+    color: currentColor;
+    opacity: 0.7;
+  }
+
+  /* ---------- bar chart ---------- */
+  .results-panel {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+  }
+  .results-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .results-title {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+  }
+  .results-total {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 64px;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0;
+  }
+  .bar-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--body);
+  }
+  .bar-track {
+    height: 16px;
+    background: var(--surface-soft);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 250ms ease-out;
+    border-radius: var(--radius-pill);
+  }
+  .bar-fill[data-stance="for"]     { background: var(--success); }
+  .bar-fill[data-stance="against"] { background: var(--error); }
+  .bar-fill[data-stance="neutral"] { background: var(--neutral); }
+  .bar-num {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--body-strong);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- footer ---------- */
+  footer {
+    background: var(--surface-dark);
+    color: var(--on-dark);
+    padding: 48px 24px;
+    margin-top: 48px;
+  }
+  .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: 18px;
+  }
+  .footer-safety {
+    color: var(--on-dark-soft);
+    font-size: 14px;
+    max-width: 540px;
+    line-height: 1.6;
+  }
+  .footer-safety strong { color: var(--on-dark); font-weight: 600; }
+  .footer-link {
+    color: var(--on-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- modal ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,20,19,0.55);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    overflow-y: auto;
+    z-index: 100;
+  }
+  .modal-backdrop.is-open { display: flex; }
+  .modal {
+    background: var(--canvas);
+    border-radius: var(--radius-xl);
+    width: min(680px, 100%);
+    padding: 28px 32px 32px;
+    box-shadow: 0 20px 60px rgba(20,20,19,.25);
+    max-height: calc(100vh - 80px);
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .modal-title {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin: 0;
+  }
+  .modal-body {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* card list inside modal */
+  .card-list { display: flex; flex-direction: column; gap: 8px; }
+  .card-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface-card);
+    border-radius: var(--radius-md);
+  }
+  .card-row-body {
+    flex: 1;
+    font-size: 14px;
+    color: var(--body-strong);
+    line-height: 1.5;
+  }
+  .card-row-cat {
+    display: inline-block;
+    background: var(--canvas);
+    color: var(--muted);
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .card-row-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* form */
+  .form-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .form-row label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--body-strong);
+  }
+  .form-row input,
+  .form-row select,
+  .form-row textarea {
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    width: 100%;
+  }
+  .form-row textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+  .form-row input:focus,
+  .form-row select:focus,
+  .form-row textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(204,120,92,0.15);
+  }
+  .radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .radio-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 14px;
+    background: var(--canvas);
+  }
+  .radio-chip input { display: none; }
+  .radio-chip:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--surface-card);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .help-list { padding-left: 20px; font-size: 14px; line-height: 1.7; color: var(--body); }
+  .help-list li { margin-bottom: 6px; }
+  .kbd {
+    display: inline-block;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: ui-monospace, 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .alert {
+    display: block;
+    background: #fff8e6;
+    border: 1px solid #f0d68a;
+    color: #5a4400;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  .alert.is-danger { background: var(--error-bg); border-color: var(--error); color: var(--error-ink); }
+  .alert.is-success { background: var(--success-bg); border-color: var(--success); color: var(--success-ink); }
+
+  .candidate-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface-card);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+  }
+  .candidate-card.is-warning { border: 1px solid var(--warning); background: #fff8e6; }
+  .candidate-card input[type=checkbox] {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--primary);
+  }
+  .candidate-body { flex: 1; font-size: 14px; line-height: 1.5; color: var(--body-strong); }
+  .candidate-warn {
+    display: block;
+    font-size: 12px;
+    color: var(--error-ink);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 24px 0;
+  }
+
+  /* sr-only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  /* responsive */
+  @media (max-width: 900px) {
+    .vote-board { grid-template-columns: 1fr; }
+    .dilemma-card { padding: 28px 24px; }
+    main { padding: 24px 16px 64px; }
+    .top-nav { padding: 0 16px; }
+    .nav-actions .btn span.btn-text { display: none; }
+    .bar-row { grid-template-columns: 64px 1fr 52px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top-nav">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <path d="M11 1 L12.1 9.9 L21 11 L12.1 12.1 L11 21 L9.9 12.1 L1 11 L9.9 9.9 Z" fill="#141413"/>
+    </svg>
+    <span>모럴 딜레마 보드</span>
+  </div>
+  <nav class="nav-actions" aria-label="기본 메뉴">
+    <button type="button" class="btn btn-ghost" data-open-modal="cards">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>
+      </svg>
+      <span class="btn-text">카드 관리</span>
+    </button>
+    <button type="button" class="btn btn-ghost" data-open-modal="generate">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 3 L13.5 10.5 L21 12 L13.5 13.5 L12 21 L10.5 13.5 L3 12 L10.5 10.5 Z"/>
+      </svg>
+      <span class="btn-text">Gemini 생성</span>
+    </button>
+    <button type="button" class="btn btn-icon" data-open-modal="help" aria-label="도움말 열기">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .8-1 1.7v.5"/><circle cx="12" cy="17" r="0.7" fill="currentColor"/>
+      </svg>
+    </button>
+  </nav>
+</header>
+
+<main>
+
+  <section class="dilemma-card" aria-labelledby="dilemma-heading">
+    <div class="dilemma-meta">
+      <div class="dilemma-meta-left">
+        <span class="index-pill" data-index-pill>1 / 30</span>
+        <span class="category-pill" data-category-pill>친구 관계</span>
+      </div>
+      <button type="button" class="btn btn-ghost" data-action="edit-current">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M4 20h4l10-10-4-4L4 16v4z"/>
+        </svg>
+        <span class="btn-text">이 카드 편집</span>
+      </button>
+    </div>
+    <p id="dilemma-heading" class="dilemma-body" data-dilemma-body></p>
+    <div class="dilemma-controls">
+      <button type="button" class="btn btn-secondary" data-action="prev">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        이전 카드
+      </button>
+      <button type="button" class="btn btn-secondary" data-action="next">
+        다음 카드
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="btn btn-secondary" data-action="reset" title="현재 카드 표 초기화">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>
+        </svg>
+        표 초기화
+      </button>
+    </div>
+  </section>
+
+  <section class="vote-board" aria-label="투표 보드">
+    <button type="button" class="vote-btn" data-stance="for" data-vote="for">
+      <div class="vote-head">
+        <span class="vote-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4 4 10-10"/></svg>
+        </span>
+        <span class="vote-label">찬성</span>
+        <span class="vote-shortcut" aria-hidden="true">1</span>
+      </div>
+      <div>
+        <div class="vote-count" data-count="for">0</div>
+        <div class="vote-percent" data-percent="for">0%</div>
+      </div>
+    </button>
+    <button type="button" class="vote-btn" data-stance="against" data-vote="against">
+      <div class="vote-head">
+        <span class="vote-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </span>
+        <span class="vote-label">반대</span>
+        <span class="vote-shortcut" aria-hidden="true">2</span>
+      </div>
+      <div>
+        <div class="vote-count" data-count="against">0</div>
+        <div class="vote-percent" data-percent="against">0%</div>
+      </div>
+    </button>
+    <button type="button" class="vote-btn" data-stance="neutral" data-vote="neutral">
+      <div class="vote-head">
+        <span class="vote-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+        </span>
+        <span class="vote-label">중립</span>
+        <span class="vote-shortcut" aria-hidden="true">3</span>
+      </div>
+      <div>
+        <div class="vote-count" data-count="neutral">0</div>
+        <div class="vote-percent" data-percent="neutral">0%</div>
+      </div>
+    </button>
+  </section>
+
+  <section class="results-panel" aria-label="실시간 결과" aria-live="polite">
+    <div class="results-header">
+      <h2 class="results-title">실시간 분포</h2>
+      <span class="results-total" data-results-total>총 0표</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">찬성</span>
+      <div class="bar-track"><div class="bar-fill" data-stance="for"></div></div>
+      <span class="bar-num" data-bar-num="for">0 (0%)</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">반대</span>
+      <div class="bar-track"><div class="bar-fill" data-stance="against"></div></div>
+      <span class="bar-num" data-bar-num="against">0 (0%)</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">중립</span>
+      <div class="bar-track"><div class="bar-fill" data-stance="neutral"></div></div>
+      <span class="bar-num" data-bar-num="neutral">0 (0%)</span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">
+        <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+          <path d="M11 1 L12.1 9.9 L21 11 L12.1 12.1 L11 21 L9.9 12.1 L1 11 L9.9 9.9 Z" fill="#faf9f5"/>
+        </svg>
+        <span>안전 안내</span>
+      </div>
+      <p class="footer-safety">
+        <strong>학생 응답은 익명입니다.</strong> 누가 어떤 표를 던졌는지 어떤 형태로도 저장하거나 외부로 보내지 않습니다.
+        카드 풀만 이 브라우저(localStorage)에 저장되며, 투표 수치는 페이지를 새로 고치면 사라집니다.
+        Gemini로 카드를 만들 때는 카테고리·학년·키워드만 전송되며, 학생 정보는 포함되지 않습니다.
+      </p>
+    </div>
+    <a class="footer-link" href="https://github.com/989-alt/project-40-moreol-dillema-toron-bodeu" target="_blank" rel="noopener">GitHub 저장소</a>
+  </div>
+</footer>
+
+<!-- ============== card management modal ============== -->
+<div class="modal-backdrop" data-modal="cards" role="dialog" aria-modal="true" aria-labelledby="cards-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="cards-title">카드 관리</h2>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="닫기">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="toolbar">
+        <button type="button" class="btn btn-primary" data-action="card-new">+ 새 카드</button>
+        <button type="button" class="btn btn-secondary" data-action="card-import">JSON 가져오기</button>
+        <button type="button" class="btn btn-secondary" data-action="card-export">JSON 내보내기</button>
+        <button type="button" class="btn btn-ghost" data-action="card-reset-pool" title="기본 30장으로 초기화">기본값으로</button>
+      </div>
+      <div class="card-list" data-card-list></div>
+      <input type="file" accept="application/json,.json" data-file-input style="display:none" />
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-secondary" data-close-modal>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== card editor modal ============== -->
+<div class="modal-backdrop" data-modal="editor" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+  <div class="modal" style="width: min(560px, 100%);">
+    <div class="modal-head">
+      <h2 class="modal-title" id="editor-title">카드 편집</h2>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="닫기">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label for="editor-category">카테고리</label>
+        <select id="editor-category" data-editor-category>
+          <option>친구 관계</option>
+          <option>학교 생활</option>
+          <option>가족</option>
+          <option>환경 / 동물</option>
+          <option>디지털 / 게임</option>
+          <option>공동체 / 정직</option>
+          <option>기타</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="editor-body">상황 본문</label>
+        <textarea id="editor-body" data-editor-body placeholder="학생이 마주칠 수 있는 상황을 2~3문장으로 적습니다."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close-modal>취소</button>
+      <button type="button" class="btn btn-primary" data-action="editor-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== gemini generation modal ============== -->
+<div class="modal-backdrop" data-modal="generate" role="dialog" aria-modal="true" aria-labelledby="generate-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="generate-title">Gemini로 카드 생성</h2>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="닫기">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="alert">
+        ⓘ Gemini가 만든 카드는 <strong>교사 검수 후 선택</strong>한 것만 카드 풀에 추가됩니다. 민감 키워드가 감지되면 경고가 표시됩니다.
+      </div>
+      <div class="form-row">
+        <label>학년</label>
+        <div class="radio-group" role="radiogroup" aria-label="학년">
+          <label class="radio-chip"><input type="radio" name="grade" value="3" />3학년</label>
+          <label class="radio-chip"><input type="radio" name="grade" value="4" />4학년</label>
+          <label class="radio-chip"><input type="radio" name="grade" value="5" checked />5학년</label>
+          <label class="radio-chip"><input type="radio" name="grade" value="6" />6학년</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="gen-topic">주제 키워드 <span style="color:var(--muted);font-weight:400">(예: 친구 관계, 환경, 정직)</span></label>
+        <input type="text" id="gen-topic" data-gen-topic placeholder="예: 친구 관계" />
+      </div>
+      <div class="form-row">
+        <label for="gen-count">생성할 카드 수</label>
+        <select id="gen-count" data-gen-count>
+          <option value="3">3장</option>
+          <option value="5" selected>5장</option>
+          <option value="8">8장</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary" data-action="gen-run" data-gen-run>카드 생성</button>
+      <div data-gen-status style="margin-top:12px;font-size:13px;color:var(--muted);"></div>
+      <div data-gen-results style="margin-top:16px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close-modal>닫기</button>
+      <button type="button" class="btn btn-primary" data-action="gen-add" data-gen-add disabled>선택한 카드 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== help modal ============== -->
+<div class="modal-backdrop" data-modal="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="help-title">사용 안내</h2>
+      <button type="button" class="btn btn-icon" data-close-modal aria-label="닫기">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <ol class="help-list">
+        <li>오늘 토론할 카드를 큰 화면에 띄우고 상황을 읽어줍니다.</li>
+        <li>학생에게 잠시 생각할 시간을 주고, 손을 든 학생을 세어 <strong>찬성·반대·중립</strong> 버튼을 그 수만큼 탭하거나, 학생이 한 명씩 앞에 나와 직접 탭합니다.</li>
+        <li>실시간 막대로 학급 분포를 본 뒤, 의견이 갈린 이유를 이야기합니다.</li>
+        <li><strong>다음 카드</strong>로 넘어가면 표는 자동으로 0이 됩니다. 같은 카드에서 다시 시작하려면 <strong>표 초기화</strong>를 누릅니다.</li>
+        <li>주제·학년에 맞는 카드가 필요하면 <strong>Gemini 생성</strong>으로 후보를 만들고 검수해서 추가합니다.</li>
+      </ol>
+      <h3 style="font-family:var(--serif);font-size:20px;margin:20px 0 8px;font-weight:500;">단축키</h3>
+      <p style="font-size:14px;line-height:1.7;color:var(--body);">
+        <span class="kbd">1</span> 찬성 · <span class="kbd">2</span> 반대 · <span class="kbd">3</span> 중립 ·
+        <span class="kbd">←</span><span class="kbd">→</span> 카드 이동 ·
+        <span class="kbd">R</span> 표 초기화 · <span class="kbd">Esc</span> 모달 닫기
+      </p>
+      <h3 style="font-family:var(--serif);font-size:20px;margin:20px 0 8px;font-weight:500;">데이터 보호</h3>
+      <p style="font-size:14px;line-height:1.7;color:var(--body);">
+        학생 이름·번호·표 기록을 어떤 형태로도 저장하거나 외부로 보내지 않습니다. 카드 풀만 이 브라우저에 저장됩니다.
+        Gemini로 카드를 만들 때 학년·주제·카드 수만 공용 프록시를 거쳐 전송되며, API 키는 서버 측 비밀입니다.
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" data-close-modal>확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="sr-only" aria-live="polite" data-sr-announce></div>
+
+<script type="module">
+  /* ============ Gemini helper (inlined; export removed) ============ */
+  const GEMINI_PROXY = "https://gemini-proxy.1d1v.workers.dev";
+  const DEFAULT_MODEL = "gemini-2.5-flash";
+
+  class GeminiError extends Error {
+    constructor(message, { status, code, retryAfter } = {}) {
+      super(message);
+      this.name = "GeminiError";
+      this.status = status;
+      this.code = code;
+      this.retryAfter = retryAfter;
+    }
+  }
+
+  async function gemini(prompt, opts = {}) {
+    const {
+      model = DEFAULT_MODEL,
+      json = false,
+      systemInstruction,
+      thinkingBudget = 0,
+      signal,
+    } = opts;
+    const body = { model, prompt, thinkingBudget };
+    if (json) body.json = true;
+    if (systemInstruction) body.systemInstruction = systemInstruction;
+    let res;
+    try {
+      res = await fetch(GEMINI_PROXY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (e) {
+      throw new GeminiError("네트워크 연결을 확인해 주세요.", { status: 0 });
+    }
+    const text = await res.text();
+    let payload;
+    try { payload = text ? JSON.parse(text) : {}; } catch { payload = { raw: text }; }
+    if (!res.ok) {
+      const code = payload && payload.error;
+      let msg = payload && (payload.message || payload.error) || `요청 실패 (${res.status})`;
+      if (code === "rate_limited_minute") msg = "잠시 후 다시 시도해 주세요 (1분에 12회 한도).";
+      else if (code === "daily_cap_reached") msg = "오늘의 사용 한도를 초과했습니다. 내일 다시 시도해 주세요.";
+      else if (code === "forbidden_origin") msg = "허용되지 않은 도메인입니다.";
+      else if (code === "model_not_allowed") msg = "허용되지 않은 모델입니다.";
+      throw new GeminiError(msg, { status: res.status, code });
+    }
+    if (json) {
+      if (payload && typeof payload.json !== "undefined") return payload.json;
+      if (payload && typeof payload.text === "string") {
+        try { return JSON.parse(payload.text); } catch { /* fall through */ }
+      }
+    }
+    return (payload && (payload.text || payload.output)) || "";
+  }
+
+  /* ============ default card pool (30) ============ */
+  const DEFAULT_CARDS = [
+    { category: "친구 관계", body: "친한 친구가 시험에서 답을 보여달라고 합니다. 보여주지 않으면 화를 낼 것 같습니다. 보여주는 것이 맞을까요?" },
+    { category: "친구 관계", body: "쉬는 시간에 친구들이 한 친구를 따돌리고 있습니다. 같이 안 하면 나도 따돌림 당할까 걱정됩니다. 그 친구 편을 들어줘야 할까요?" },
+    { category: "친구 관계", body: "친구의 비밀을 다른 친구가 자꾸 물어봅니다. 거짓말을 하면 그 친구를 속이는 거고, 말하면 비밀을 깬 거예요. 어떻게 해야 할까요?" },
+    { category: "친구 관계", body: "친구가 빌려간 학용품을 한 달 째 돌려주지 않습니다. 친구가 불편할까 봐 말을 못 했어요. 직접 말해서 돌려달라고 해야 할까요?" },
+    { category: "친구 관계", body: "친구가 새로 산 가방을 자랑하는데 사실 별로라고 생각합니다. 솔직하게 말해주는 것이 좋을까요, 그냥 좋다고 말해야 할까요?" },
+
+    { category: "학교 생활", body: "선생님이 내준 모둠 과제에서 한 친구가 전혀 참여하지 않았습니다. 모둠 점수를 똑같이 받는 것이 공정할까요?" },
+    { category: "학교 생활", body: "복도에서 모르는 친구가 쓰레기를 버리는 것을 봤습니다. 직접 가서 주워달라고 말해야 할까요?" },
+    { category: "학교 생활", body: "급식 줄에서 새치기를 하는 친구를 봤습니다. 친한 친구라 모른 척하고 싶지만, 다른 친구들이 손해를 보고 있어요. 어떻게 해야 할까요?" },
+    { category: "학교 생활", body: "선생님이 잘못 채점해서 내 점수가 실제보다 높게 나왔습니다. 가만히 있어도 아무도 모를 거예요. 말씀드려야 할까요?" },
+    { category: "학교 생활", body: "체육 시간에 약한 친구가 같은 팀이 되면 우리 팀이 질 것 같습니다. 그 친구를 다른 팀으로 보내달라고 해도 될까요?" },
+
+    { category: "가족", body: "동생이 내 물건을 허락 없이 가져가서 망가뜨렸습니다. 부모님께 일러바칠까요, 동생과 둘이서 해결할까요?" },
+    { category: "가족", body: "엄마가 시키신 심부름을 깜빡 잊었습니다. 솔직히 말씀드리면 혼날 것 같아요. 다른 핑계를 대도 괜찮을까요?" },
+    { category: "가족", body: "할머니께서 좋아하시지만 나는 별로 좋아하지 않는 음식을 만들어 주셨습니다. 맛있다고 말씀드려야 할까요?" },
+    { category: "가족", body: "용돈을 다 써버렸는데 친구 생일 선물을 사야 합니다. 부모님 지갑에서 잠깐 빌리고 다음 용돈으로 채워 넣으면 괜찮을까요?" },
+    { category: "가족", body: "부모님께서 시험 점수가 80점 이상이면 게임을 사주신다고 했습니다. 78점이 나왔는데, 한 문제만 더 맞은 것처럼 말씀드려도 될까요?" },
+
+    { category: "환경 / 동물", body: "길에서 다친 새를 발견했습니다. 학교에 늦을 것 같지만 동물 병원으로 데려가는 것이 맞을까요?" },
+    { category: "환경 / 동물", body: "친구가 학교에 일회용 컵을 매일 가져옵니다. 환경에 안 좋다는 걸 알려줘야 할까요, 친구가 알아서 선택할 일일까요?" },
+    { category: "환경 / 동물", body: "급식이 너무 많아서 다 못 먹을 것 같습니다. 음식을 남기면 안 된다고 배웠는데, 억지로 다 먹는 것이 맞을까요?" },
+    { category: "환경 / 동물", body: "동네에 길고양이가 자주 옵니다. 먹이를 주면 영양 상태가 좋아지지만, 더 많은 고양이가 모일 수도 있어요. 먹이를 줘야 할까요?" },
+    { category: "환경 / 동물", body: "교실에서 키우는 화분에 친구들이 물을 자꾸 안 주는 것 같습니다. 내가 매일 챙기는 것이 맞을까요, 친구들에게 맡겨야 할까요?" },
+
+    { category: "디지털 / 게임", body: "친구가 게임에서 내가 모르는 사이에 내 아이디로 접속해서 아이템을 가져갔다고 합니다. '한 번만 봐줘'라고 하는데 용서해야 할까요?" },
+    { category: "디지털 / 게임", body: "단톡방에서 한 친구를 놀리는 메시지가 올라옵니다. 나는 안 적었지만, 가만히 있으면 동의한 것처럼 보일까 봐 고민이에요. 무엇이라도 말해야 할까요?" },
+    { category: "디지털 / 게임", body: "내가 만든 그림을 친구가 자기가 그렸다고 SNS에 올렸습니다. 댓글이 많이 달려서 친구가 신나 보여요. 지금이라도 말해야 할까요?" },
+    { category: "디지털 / 게임", body: "친구의 휴대폰을 잠깐 보다가 비밀번호를 외워버렸습니다. 친구는 모릅니다. 다음에 한 번만 몰래 봐도 괜찮을까요?" },
+    { category: "디지털 / 게임", body: "유료 게임 아이템을 친구가 무료로 받는 방법이 있다고 알려줬는데, 사실은 다른 사람의 계정을 쓰는 것 같습니다. 그래도 한 번만 써봐도 될까요?" },
+
+    { category: "공동체 / 정직", body: "길에서 만 원짜리 지폐를 주웠습니다. 주인을 찾기 어려울 것 같습니다. 가져도 될까요, 경찰서에 갖다 줘야 할까요?" },
+    { category: "공동체 / 정직", body: "엘리베이터에서 무거운 짐을 든 어른이 탔는데, 내가 누를 층 버튼만 누르고 도와드리지 않았습니다. 다음에는 어떻게 해야 할까요? 매번 도와드려야 할까요?" },
+    { category: "공동체 / 정직", body: "지하철에서 자리에 앉아 있는데 할머니가 타셨습니다. 나는 지금 다리가 너무 아픕니다. 그래도 자리를 양보해야 할까요?" },
+    { category: "공동체 / 정직", body: "친구와 약속한 시간보다 늦었습니다. 사실은 잠깐 게임을 더 하다가 늦었는데, 차가 막혔다고 말하면 친구가 덜 화낼 것 같습니다. 그렇게 말해도 될까요?" },
+    { category: "공동체 / 정직", body: "반장 선거에서 친한 친구와 다른 친구가 함께 나왔습니다. 친한 친구보다 다른 친구가 더 잘할 것 같습니다. 누구를 뽑아야 할까요?" }
+  ];
+
+  /* ============ state ============ */
+  const LS_KEY = "moral-dilemma-cards-v1";
+  let cards = loadCards();
+  let cardIndex = 0;
+  let votes = { for: 0, against: 0, neutral: 0 };
+  let editorTarget = -1;
+  let lastFocusedBeforeModal = null;
+  let pendingCandidates = [];
+
+  function loadCards() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return DEFAULT_CARDS.slice();
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_CARDS.slice();
+      return parsed.filter(c => c && typeof c.body === "string" && c.body.trim().length > 0)
+                   .map(c => ({ category: String(c.category || "기타"), body: String(c.body).trim() }));
+    } catch {
+      return DEFAULT_CARDS.slice();
+    }
+  }
+
+  function saveCards() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(cards)); }
+    catch (e) { console.error("localStorage save failed:", e); }
+  }
+
+  /* ============ rendering ============ */
+  function renderDilemma() {
+    if (cards.length === 0) cards = DEFAULT_CARDS.slice();
+    if (cardIndex >= cards.length) cardIndex = 0;
+    if (cardIndex < 0) cardIndex = cards.length - 1;
+    const c = cards[cardIndex];
+    document.querySelector("[data-dilemma-body]").textContent = c.body;
+    document.querySelector("[data-index-pill]").textContent = `${cardIndex + 1} / ${cards.length}`;
+    document.querySelector("[data-category-pill]").textContent = c.category;
+  }
+
+  function renderVotes() {
+    const total = votes.for + votes.against + votes.neutral;
+    for (const stance of ["for", "against", "neutral"]) {
+      const n = votes[stance];
+      const pct = total === 0 ? 0 : Math.round((n / total) * 100);
+      document.querySelector(`[data-count="${stance}"]`).textContent = String(n);
+      document.querySelector(`[data-percent="${stance}"]`).textContent = `${pct}%`;
+      document.querySelector(`[data-bar-num="${stance}"]`).textContent = `${n} (${pct}%)`;
+      document.querySelector(`.bar-fill[data-stance="${stance}"]`).style.width = `${pct}%`;
+    }
+    document.querySelector("[data-results-total]").textContent = `총 ${total}표`;
+  }
+
+  /* ============ vote actions ============ */
+  function vote(stance) {
+    if (!["for", "against", "neutral"].includes(stance)) return;
+    votes[stance] += 1;
+    renderVotes();
+    const btn = document.querySelector(`.vote-btn[data-vote="${stance}"]`);
+    if (btn) {
+      btn.classList.remove("is-pulse");
+      void btn.offsetWidth;
+      btn.classList.add("is-pulse");
+    }
+    announce(`${stanceLabel(stance)} 1표 추가, 총 ${votes.for + votes.against + votes.neutral}표`);
+  }
+
+  function stanceLabel(s) { return s === "for" ? "찬성" : s === "against" ? "반대" : "중립"; }
+
+  function resetVotes() {
+    votes = { for: 0, against: 0, neutral: 0 };
+    renderVotes();
+    announce("표가 초기화되었습니다.");
+  }
+
+  function nextCard() { cardIndex = (cardIndex + 1) % cards.length; renderDilemma(); resetVotes(); }
+  function prevCard() { cardIndex = (cardIndex - 1 + cards.length) % cards.length; renderDilemma(); resetVotes(); }
+
+  /* ============ modals ============ */
+  function openModal(name) {
+    const m = document.querySelector(`[data-modal="${name}"]`);
+    if (!m) return;
+    lastFocusedBeforeModal = document.activeElement;
+    m.classList.add("is-open");
+    const firstFocusable = m.querySelector("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+    if (firstFocusable) firstFocusable.focus();
+  }
+  function closeModal(m) {
+    if (!m) return;
+    m.classList.remove("is-open");
+    if (lastFocusedBeforeModal && document.body.contains(lastFocusedBeforeModal)) {
+      lastFocusedBeforeModal.focus();
+    }
+  }
+  function closeAllModals() {
+    document.querySelectorAll(".modal-backdrop.is-open").forEach(closeModal);
+  }
+
+  /* ============ card list rendering ============ */
+  function renderCardList() {
+    const list = document.querySelector("[data-card-list]");
+    list.innerHTML = "";
+    if (cards.length === 0) {
+      list.innerHTML = '<div class="empty-state">카드가 없습니다. + 새 카드로 추가하세요.</div>';
+      return;
+    }
+    cards.forEach((c, i) => {
+      const row = document.createElement("div");
+      row.className = "card-row";
+      row.innerHTML = `
+        <div class="card-row-body">
+          <span class="card-row-cat"></span>
+          <div data-row-body></div>
+        </div>
+        <div class="card-row-actions">
+          <button type="button" class="btn btn-icon" data-row-edit aria-label="편집">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg>
+          </button>
+          <button type="button" class="btn btn-icon" data-row-del aria-label="삭제">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+          </button>
+        </div>`;
+      row.querySelector(".card-row-cat").textContent = c.category;
+      row.querySelector("[data-row-body]").textContent = c.body;
+      row.querySelector("[data-row-edit]").addEventListener("click", () => openEditor(i));
+      row.querySelector("[data-row-del]").addEventListener("click", () => {
+        if (!confirm("이 카드를 삭제할까요?")) return;
+        cards.splice(i, 1);
+        if (cards.length === 0) cards = DEFAULT_CARDS.slice();
+        if (cardIndex >= cards.length) cardIndex = cards.length - 1;
+        saveCards();
+        renderCardList();
+        renderDilemma();
+      });
+      list.appendChild(row);
+    });
+  }
+
+  /* ============ editor ============ */
+  function openEditor(index) {
+    editorTarget = index;
+    const c = index >= 0 ? cards[index] : { category: "친구 관계", body: "" };
+    document.querySelector("[data-editor-category]").value = c.category;
+    document.querySelector("[data-editor-body]").value = c.body;
+    document.querySelector("#editor-title").textContent = index >= 0 ? "카드 편집" : "새 카드 추가";
+    openModal("editor");
+  }
+  function saveEditor() {
+    const cat = document.querySelector("[data-editor-category]").value.trim();
+    const body = document.querySelector("[data-editor-body]").value.trim();
+    if (!body) { alert("상황 본문을 입력해 주세요."); return; }
+    const entry = { category: cat || "기타", body };
+    if (editorTarget >= 0) cards[editorTarget] = entry;
+    else cards.push(entry);
+    saveCards();
+    closeModal(document.querySelector('[data-modal="editor"]'));
+    renderCardList();
+    renderDilemma();
+  }
+
+  /* ============ json import/export ============ */
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(cards, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `moral-dilemma-cards-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function importJSON() {
+    const input = document.querySelector("[data-file-input]");
+    input.value = "";
+    input.onchange = async () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed)) throw new Error("JSON 배열이 아닙니다.");
+        const cleaned = parsed
+          .filter(c => c && typeof c.body === "string" && c.body.trim())
+          .map(c => ({ category: String(c.category || "기타"), body: String(c.body).trim() }));
+        if (cleaned.length === 0) throw new Error("유효한 카드가 없습니다.");
+        if (!confirm(`${cleaned.length}장을 추가합니다. 계속할까요?`)) return;
+        cards = cards.concat(cleaned);
+        saveCards();
+        renderCardList();
+        renderDilemma();
+      } catch (e) {
+        alert("가져오기 실패: " + e.message);
+      }
+    };
+    input.click();
+  }
+
+  function resetPool() {
+    if (!confirm("카드 풀을 기본 30장으로 되돌립니다. 추가한 카드는 모두 사라집니다. 계속할까요?")) return;
+    cards = DEFAULT_CARDS.slice();
+    cardIndex = 0;
+    saveCards();
+    renderCardList();
+    renderDilemma();
+    resetVotes();
+  }
+
+  /* ============ gemini generation ============ */
+  const SENSITIVE = [
+    "폭력", "때리", "죽", "자살", "성", "섹스", "종교", "기독교", "불교", "이슬람",
+    "대통령", "정당", "보수", "진보", "마약", "술", "담배", "혐오"
+  ];
+  function flagSensitive(text) {
+    return SENSITIVE.filter(k => text.includes(k));
+  }
+
+  async function runGenerate() {
+    const grade = document.querySelector('input[name="grade"]:checked')?.value || "5";
+    const topic = document.querySelector("[data-gen-topic]").value.trim() || "친구 관계";
+    const count = Number(document.querySelector("[data-gen-count]").value) || 5;
+    const btn = document.querySelector("[data-gen-run]");
+    const addBtn = document.querySelector("[data-gen-add]");
+    const status = document.querySelector("[data-gen-status]");
+    const results = document.querySelector("[data-gen-results]");
+    btn.disabled = true;
+    btn.textContent = "생성 중…";
+    status.textContent = "Gemini가 카드를 만드는 중입니다…";
+    results.innerHTML = "";
+    addBtn.disabled = true;
+    pendingCandidates = [];
+
+    const prompt = `초등 ${grade}학년 도덕 수업에서 사용할 모럴 딜레마 토론 카드 ${count}장을 만들어 주세요.
+주제 키워드: "${topic}".
+
+요구 사항:
+- 학생이 일상에서 실제로 마주칠 수 있는 상황.
+- 찬성/반대/중립 중 어느 쪽도 명백하지 않은, 정말로 의견이 갈리는 딜레마.
+- 2~3문장, 끝은 "어떻게 해야 할까요?", "괜찮을까요?" 등 학생에게 묻는 형식.
+- 폭력·성·종교·정치·특정 인물 비방·술·담배·마약 관련 주제는 절대 포함 금지.
+- 특정 학생을 떠올릴 수 있는 외모·이름·번호 사용 금지.
+
+다음 JSON 형식으로만 답하세요. 다른 텍스트 금지:
+{"cards":[{"category":"카테고리명","body":"상황 본문"}, ...]}`;
+
+    try {
+      const data = await gemini(prompt, { json: true, model: "gemini-2.5-flash" });
+      const arr = (data && Array.isArray(data.cards)) ? data.cards : (Array.isArray(data) ? data : []);
+      const cleaned = arr
+        .filter(c => c && typeof c.body === "string" && c.body.trim())
+        .map(c => ({ category: String(c.category || topic).trim(), body: String(c.body).trim() }));
+      if (cleaned.length === 0) {
+        status.textContent = "결과를 해석하지 못했습니다. 다시 시도해 주세요.";
+        return;
+      }
+      pendingCandidates = cleaned;
+      status.textContent = `${cleaned.length}장을 만들었습니다. 사용할 카드를 선택해 주세요.`;
+      renderCandidates();
+      addBtn.disabled = false;
+    } catch (e) {
+      console.error(e);
+      status.textContent = "생성 실패: " + (e && e.message ? e.message : "알 수 없는 오류");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "카드 생성";
+    }
+  }
+
+  function renderCandidates() {
+    const results = document.querySelector("[data-gen-results]");
+    results.innerHTML = "";
+    pendingCandidates.forEach((c, i) => {
+      const flags = flagSensitive(c.body);
+      const row = document.createElement("div");
+      row.className = "candidate-card" + (flags.length ? " is-warning" : "");
+      row.innerHTML = `
+        <input type="checkbox" data-cand-check ${flags.length ? "" : "checked"} />
+        <div class="candidate-body"></div>`;
+      const bodyEl = row.querySelector(".candidate-body");
+      bodyEl.innerHTML = `<strong style="font-size:12px;color:var(--muted);">${escapeHtml(c.category)}</strong><br>${escapeHtml(c.body)}`;
+      if (flags.length) {
+        const warn = document.createElement("span");
+        warn.className = "candidate-warn";
+        warn.textContent = `⚠ 민감 키워드 감지: ${flags.join(", ")} — 교사 검수 후 사용하세요.`;
+        bodyEl.appendChild(warn);
+      }
+      row.querySelector("[data-cand-check]").dataset.candIndex = String(i);
+      results.appendChild(row);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  function addSelectedCandidates() {
+    const checks = document.querySelectorAll("[data-cand-check]");
+    const picked = [];
+    checks.forEach(ch => {
+      if (ch.checked) {
+        const idx = Number(ch.dataset.candIndex);
+        const c = pendingCandidates[idx];
+        if (c) picked.push(c);
+      }
+    });
+    if (picked.length === 0) { alert("추가할 카드를 선택해 주세요."); return; }
+    cards = cards.concat(picked);
+    saveCards();
+    closeModal(document.querySelector('[data-modal="generate"]'));
+    pendingCandidates = [];
+    document.querySelector("[data-gen-results]").innerHTML = "";
+    document.querySelector("[data-gen-status]").textContent = "";
+    document.querySelector("[data-gen-add]").disabled = true;
+    renderCardList();
+    renderDilemma();
+    announce(`${picked.length}장이 카드 풀에 추가되었습니다.`);
+  }
+
+  /* ============ misc ============ */
+  function announce(msg) {
+    const el = document.querySelector("[data-sr-announce]");
+    if (!el) return;
+    el.textContent = "";
+    setTimeout(() => { el.textContent = msg; }, 30);
+  }
+
+  /* ============ event wiring ============ */
+  document.querySelectorAll("[data-open-modal]").forEach(b => {
+    b.addEventListener("click", () => {
+      const name = b.dataset.openModal;
+      if (name === "cards") renderCardList();
+      openModal(name);
+    });
+  });
+  document.querySelectorAll("[data-close-modal]").forEach(b => {
+    b.addEventListener("click", () => closeModal(b.closest(".modal-backdrop")));
+  });
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", e => { if (e.target === bd) closeModal(bd); });
+  });
+
+  document.querySelectorAll(".vote-btn").forEach(b => {
+    b.addEventListener("click", () => vote(b.dataset.vote));
+  });
+
+  document.querySelector('[data-action="prev"]').addEventListener("click", prevCard);
+  document.querySelector('[data-action="next"]').addEventListener("click", nextCard);
+  document.querySelector('[data-action="reset"]').addEventListener("click", resetVotes);
+  document.querySelector('[data-action="edit-current"]').addEventListener("click", () => openEditor(cardIndex));
+
+  document.querySelector('[data-action="card-new"]').addEventListener("click", () => openEditor(-1));
+  document.querySelector('[data-action="card-import"]').addEventListener("click", importJSON);
+  document.querySelector('[data-action="card-export"]').addEventListener("click", exportJSON);
+  document.querySelector('[data-action="card-reset-pool"]').addEventListener("click", resetPool);
+  document.querySelector('[data-action="editor-save"]').addEventListener("click", saveEditor);
+  document.querySelector('[data-action="gen-run"]').addEventListener("click", runGenerate);
+  document.querySelector('[data-action="gen-add"]').addEventListener("click", addSelectedCandidates);
+
+  document.addEventListener("keydown", e => {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === "Escape") { closeAllModals(); return; }
+    const anyModalOpen = !!document.querySelector(".modal-backdrop.is-open");
+    if (anyModalOpen) return;
+    if (e.key === "1") vote("for");
+    else if (e.key === "2") vote("against");
+    else if (e.key === "3") vote("neutral");
+    else if (e.key === "ArrowLeft") prevCard();
+    else if (e.key === "ArrowRight") nextCard();
+    else if (e.key === "r" || e.key === "R") resetVotes();
+  });
+
+  /* ============ initial render ============ */
+  renderDilemma();
+  renderVotes();
+
+  // expose minimal api for tests (read-only)
+  window.__moralBoard = {
+    getCards: () => cards.slice(),
+    getIndex: () => cardIndex,
+    getVotes: () => ({ ...votes }),
+  };
+</script>
+</body>
+</html>
